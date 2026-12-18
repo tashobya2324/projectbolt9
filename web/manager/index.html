@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BOLT manager</title>
+  <link rel="stylesheet" href="../shared/style.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+</head>
+<body>
+  <main>
+    <h1>BOLT manager</h1>
+
+    <section id="login-section">
+      <h2>Log in</h2>
+      <form id="login-form">
+        <label for="login-email">Email</label>
+        <input id="login-email" type="email" required autocomplete="username" />
+        <label for="login-password">Password</label>
+        <input id="login-password" type="password" required autocomplete="current-password" />
+        <button type="submit">Log in</button>
+      </form>
+      <p id="login-error" class="error hidden"></p>
+    </section>
+
+    <section id="app-section" class="hidden">
+      <button id="logout-button" class="secondary">Log out</button>
+
+      <h2>Map</h2>
+      <div id="layer-toggles">
+        <label><input type="checkbox" id="layer-heat" checked /> Heat</label>
+        <label><input type="checkbox" id="layer-slow" /> Slow zones</label>
+        <label><input type="checkbox" id="layer-interest" /> Areas of interest</label>
+      </div>
+      <label for="date-from">From</label>
+      <input id="date-from" type="date" />
+      <label for="date-to">To</label>
+      <input id="date-to" type="date" />
+      <button id="refresh-map-button" class="secondary">Refresh map</button>
+      <div id="map"></div>
+      <p id="map-message" class="hidden"></p>
+
+      <h2>Gate counts</h2>
+      <table id="gate-counts-table">
+        <thead><tr><th>Gate</th><th>Day</th><th>Issued</th><th>Returned</th></tr></thead>
+        <tbody id="gate-counts-body"></tbody>
+      </table>
+
+      <h2>Supply chart</h2>
+      <svg id="supply-chart" width="100%" height="160" role="img" aria-label="Issued devices by gate"></svg>
+    </section>
+  </main>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

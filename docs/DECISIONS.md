@@ -92,6 +92,47 @@ is a brand new project with nothing depending on the older behaviour,
 moved straight to wrangler 4 and vitest 5 rather than carrying known
 vulnerabilities forward; npm audit reports zero after the change.
 
+### December 18, 2026: Feedback moderation stays with step 8, not the manager app
+
+Section 11's table lists feedback moderation as one of the manager app's
+screens, but Section 14 step 6 is "map API and manager app (heat, slow,
+interest, counts)" while step 8 is explicitly "tourist page and feedback
+with moderation." Followed Section 14's own split rather than Section
+11's screen list, since the build order is the more specific instruction
+for what belongs in which slice; the manager app's moderation screen
+will be added alongside /api/feedback/moderate in step 8.
+
+### December 18, 2026: gate_counts is written by issue and return, not a scheduled job
+
+Section 6.2 lists a gate_counts table (gate, day, issued, returned) but
+Section 9.1 never says who writes it, and no scheduled job exists yet
+(Section 9.3's choice there is still open). POST /api/issue and POST
+/api/return each increment their own row directly (server/src/index.ts's
+bumpGateCount) rather than waiting on a job that is not built, since the
+table is otherwise pointless until step 9's processing work lands.
+Revisit once Section 9.3 is decided, in case a scheduled recomputation
+should replace or double check these counters.
+
+### December 18, 2026: The map API's counts layer has no geometry yet
+
+GET /api/map/counts reads gate_counts, but that table has no lat or lon,
+and there is no gates table to look one up in either; Section 16 open
+question 3 (the pilot's park and gate names) is still unanswered, so a
+gate's real coordinates are not known yet. Each feature in that layer's
+GeoJSON carries `geometry: null`, which RFC 7946 allows for a feature
+with no location, rather than inventing a placeholder coordinate.
+Revisit once gate locations exist, probably as a small gates table of
+their own.
+
+### December 18, 2026: The map API's gate and park query params are accepted but not applied
+
+Section 9.1 lists `gate` and `park` as query parameters for
+/api/map/{layer}, but none of cells, clusters or slow_segments (Section
+6.2) carries a gate or park column to filter on. Both parameters are
+read and silently ignored for now rather than guessing at a join that
+the schema does not support. Revisit once a gate or park is attached to
+these tables, or a geographic boundary lookup replaces the need for one.
+
 ### December 18, 2026: No sessions table, so a session is a signed cookie instead
 
 Section 9.1 requires a session cookie for login (HttpOnly, Secure,

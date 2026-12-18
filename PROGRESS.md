@@ -9,6 +9,22 @@ choices made along the way.
 
 ## The GPS trip logger (current project)
 
+### December 18, 2026: Slice 6, the map API and the manager app
+
+Added GET /api/map/{layer} (heat, slow, interest, counts): k-anonymity
+suppression, and a new server/src/cells.ts that converts a cell id back
+to real coordinates using the same projection analysis/analysis/
+pipeline.py uses, so the two agree without reading each other's source.
+Built the manager web app (web/manager/) against it: Leaflet with
+OpenStreetMap tiles, layer toggles, a date range, a gate counts table,
+and a small supply chart. Started writing to the gate_counts table from
+POST /api/issue and /api/return, since nothing else did yet. Left
+feedback moderation for step 8, following Section 14's own build order
+rather than Section 11's screen list; see docs/DECISIONS.md for that and
+for two real schema gaps found along the way: the map API's gate and
+park filters have no column to act on, and the counts layer has no gate
+location to put in its geometry.
+
 ### December 18, 2026: Slice 5, the gate app and issue and return
 
 Added login (a signed session cookie, no sessions table), PBKDF2

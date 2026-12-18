@@ -5,6 +5,7 @@
 
 import { Hono } from "hono";
 import { findDeviceByToken, extractBearerToken } from "./auth";
+import { cellPolygon } from "./cells";
 import { sha256Hex } from "./checksum";
 import { verifyPassword } from "./passwords";
 import { Session, clearSessionCookie, extractSessionToken, sessionCookie, signSession, verifySession } from "./session";
@@ -17,7 +18,23 @@ export interface Env {
   BASE_URL: string;
 }
 
+const K_ANONYMITY = 5; // matches analysis/analysis/pipeline.py's Config.k_anonymity default; see docs/DECISIONS.md
+
 const app = new Hono<{ Bindings: Env }>();
+
+// Section 6.2's gate_counts table is a running per-gate, per-day tally.
+// Nothing in Section 9.1 says who writes it, so issue and return
+// increment it themselves rather than waiting on a scheduled job that
+// does not exist yet (logged in docs/DECISIONS.md).
+async function bumpGateCount(db: D1Database, gate: string, day: string, field: "issued" | "returned") {
+  await db
+    .prepare(
+      `INSERT INTO gate_counts (gate, day, issued, returned) VALUES (?, ?, ?, ?)
+       ON CONFLICT (gate, day) DO UPDATE SET ${field} = ${field} + 1`
+    )
+    .bind(gate, day, field === "issued" ? 1 : 0, field === "returned" ? 1 : 0)
+    .run();
+}
 
 function jsonError(error: string, detail: string, status: 401 | 404 | 409 | 413 | 422) {
   return new Response(JSON.stringify({ error, detail }), {
@@ -148,7 +165,7 @@ app.post("/api/issue", async (c) => {
   // logged-in gate cannot claim to be issuing for a different gate; the
   // body's gate field (Section 9.1) is only used as a fallback for an
   // account with none pinned, such as an admin filling in for a gate.
-  const gate = session.gate ?? body.gate;
+  const gate = (session.gate ?? body.gate) as string; // validated truthy above
 
   const tripToken = crypto.randomUUID();
   const issuedAt = new Date().toISOString();
@@ -159,6 +176,7 @@ app.post("/api/issue", async (c) => {
   )
     .bind(body.device_id, body.plate, gate, body.party_size ?? null, issuedAt, tripToken)
     .run();
+  await bumpGateCount(c.env.DB, gate, issuedAt.slice(0, 10), "issued");
 
   const feedbackUrl = `${c.env.BASE_URL}/tourist/?t=${tripToken}`;
   return jsonOk({ trip_token: tripToken, feedback_url: feedbackUrl });
@@ -175,15 +193,18 @@ app.post("/api/return", async (c) => {
     return jsonError("bad_request", "device_id is required", 422);
   }
 
-  const issue = await c.env.DB.prepare("SELECT id, issued_at FROM issues WHERE device_id = ? AND returned_at IS NULL")
+  const issue = await c.env.DB.prepare(
+    "SELECT id, issued_at, gate FROM issues WHERE device_id = ? AND returned_at IS NULL"
+  )
     .bind(body.device_id)
-    .first<{ id: number; issued_at: string }>();
+    .first<{ id: number; issued_at: string; gate: string }>();
   if (!issue) {
     return jsonError("not_found", "no open issue for that device", 404);
   }
 
   const returnedAt = new Date().toISOString();
   await c.env.DB.prepare("UPDATE issues SET returned_at = ? WHERE id = ?").bind(returnedAt, issue.id).run();
+  await bumpGateCount(c.env.DB, issue.gate, returnedAt.slice(0, 10), "returned");
 
   // A trip may have uploaded before the gate returned the device, with
   // no issue to attach to yet (Section 14 step 3). Attach any such trip
@@ -252,6 +273,18 @@ app.get("/api/gate/stats", async (c) => {
     n: number;
   }>();
 
+  let byGate: unknown[] | undefined;
+  if (session.role === "manager") {
+    const from = c.req.query("from") ?? sevenDaysAgo.slice(0, 10);
+    const to = c.req.query("to") ?? today;
+    const rows = await c.env.DB.prepare(
+      "SELECT gate, day, issued, returned FROM gate_counts WHERE day >= ? AND day <= ? ORDER BY day, gate"
+    )
+      .bind(from, to)
+      .all();
+    byGate = rows.results;
+  }
+
   return jsonOk({
     gate,
     issued_today: issuedToday?.n ?? 0,
@@ -259,7 +292,96 @@ app.get("/api/gate/stats", async (c) => {
     seven_day_avg_issued: sevenDayAvg?.avg_issued ?? 0,
     devices_out: devicesOut.results,
     supply_estimate: (totalActive?.n ?? 0) - (totalOut?.n ?? 0),
+    ...(byGate ? { by_gate: byGate } : {}),
   });
+});
+
+const MAP_LAYERS = ["heat", "slow", "interest", "counts"] as const;
+type MapLayer = (typeof MAP_LAYERS)[number];
+
+app.get("/api/map/:layer", async (c) => {
+  const session = await currentSession(c);
+  if (!session) {
+    return jsonError("unauthorized", "login required", 401);
+  }
+
+  const layer = c.req.param("layer") as MapLayer;
+  if (!MAP_LAYERS.includes(layer)) {
+    return jsonError("not_found", `unknown layer, use one of ${MAP_LAYERS.join(", ")}`, 404);
+  }
+
+  // Section 9.1 also takes `gate` and `park` query params. Neither cells,
+  // clusters nor slow_segments carries a gate or park column (Section
+  // 6.2), so there is nothing to filter on yet; both are accepted and
+  // ignored until that is added. Logged in docs/DECISIONS.md.
+  const from = c.req.query("from") ?? "0000-01-01";
+  const to = c.req.query("to") ?? "9999-12-31";
+
+  const features: unknown[] = [];
+
+  if (layer === "heat") {
+    const rows = await c.env.DB.prepare(
+      "SELECT cell_id, day, vehicles, dwell_s, mean_speed FROM cells WHERE vehicles >= ? AND day >= ? AND day <= ?"
+    )
+      .bind(K_ANONYMITY, from, to)
+      .all<{ cell_id: string; day: string; vehicles: number; dwell_s: number; mean_speed: number }>();
+    for (const row of rows.results) {
+      features.push({
+        type: "Feature",
+        geometry: cellPolygon(row.cell_id),
+        properties: { day: row.day, vehicles: row.vehicles, dwell_s: row.dwell_s, mean_speed: row.mean_speed },
+      });
+    }
+  }
+
+  if (layer === "slow") {
+    const rows = await c.env.DB.prepare(
+      "SELECT geom, vehicles, median_speed, typical_speed FROM slow_segments WHERE vehicles >= ?"
+    )
+      .bind(K_ANONYMITY)
+      .all<{ geom: string; vehicles: number; median_speed: number; typical_speed: number }>();
+    for (const row of rows.results) {
+      features.push({
+        type: "Feature",
+        geometry: JSON.parse(row.geom),
+        properties: { vehicles: row.vehicles, median_speed: row.median_speed, typical_speed: row.typical_speed },
+      });
+    }
+  }
+
+  if (layer === "interest") {
+    const rows = await c.env.DB.prepare(
+      "SELECT lat, lon, vehicles, kind, day_from, day_to FROM clusters WHERE vehicles >= ? AND day_from >= ? AND day_to <= ?"
+    )
+      .bind(K_ANONYMITY, from, to)
+      .all<{ lat: number; lon: number; vehicles: number; kind: string; day_from: string; day_to: string }>();
+    for (const row of rows.results) {
+      features.push({
+        type: "Feature",
+        geometry: { type: "Point", coordinates: [row.lon, row.lat] },
+        properties: { vehicles: row.vehicles, kind: row.kind, day_from: row.day_from, day_to: row.day_to },
+      });
+    }
+  }
+
+  if (layer === "counts") {
+    // gate_counts (Section 6.2) has no location column, and there is no
+    // gates table yet to look one up in (Section 16 open question 3 is
+    // still unanswered). Each feature carries no geometry until a gate
+    // has a real coordinate; see docs/DECISIONS.md.
+    const rows = await c.env.DB.prepare("SELECT gate, day, issued, returned FROM gate_counts WHERE day >= ? AND day <= ?")
+      .bind(from, to)
+      .all<{ gate: string; day: string; issued: number; returned: number }>();
+    for (const row of rows.results) {
+      features.push({
+        type: "Feature",
+        geometry: null,
+        properties: { gate: row.gate, day: row.day, issued: row.issued, returned: row.returned },
+      });
+    }
+  }
+
+  return jsonOk({ type: "FeatureCollection", features });
 });
 
 export default app;
