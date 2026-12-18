@@ -1,0 +1,15 @@
+name = "bolt-server"
+main = "src/index.ts"
+compatibility_date = "2026-12-18"
+
+# Placeholders. Create the real resources with `wrangler d1 create bolt`
+# and `wrangler r2 bucket create bolt-trips`, then fill in database_id
+# below (R2 bucket binding needs no id, only the name).
+[[d1_databases]]
+binding = "DB"
+database_name = "bolt"
+database_id = "REPLACE_WITH_REAL_D1_DATABASE_ID"
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "bolt-trips"

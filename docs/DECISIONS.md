@@ -63,6 +63,35 @@ Section 6.1 caps a trip file at 2 MB but does not say whether that means
 limit. analysis/analysis/trip_format.py exposes it as a constant so it is
 easy to change in one place if this guess turns out wrong.
 
+### December 18, 2026: Device token hashing algorithm
+
+Section 9.2 requires a memory-hard or PBKDF2 hash for passwords but does
+not name an algorithm for device tokens beyond "stored as hashes."
+A device token is a random 32 byte value the server itself issues, not a
+low entropy secret a person chose, so a fast hash is enough to stop a
+stolen database row from being replayed as the original token; SHA-256
+(server/src/auth.ts) is the simplest adequate choice. Left the password
+path (users.pw_hash) for the login slice, Section 14 step 5 or 6, to pick
+the memory-hard or PBKDF2 hash Section 9.2 actually requires there.
+
+### December 18, 2026: Trips.issue_id left null at upload time
+
+POST /api/trips (server/src/index.ts) always inserts issue_id as NULL.
+Matching a trip to the issue that was open when it was recorded is useful
+but not part of Section 14 step 3's scope ("server core... /api/trips,
+R2, tokens"); issue lifecycle is step 5. The column already allows NULL,
+so this is not a schema change, just a gap to close in step 5.
+
+### December 18, 2026: Picked current major versions of wrangler and vitest
+
+npm install against the versions first chosen for server/package.json
+(wrangler 3, vitest 2) reported 13 known vulnerabilities, several high or
+critical, all in local dev tooling (wrangler's dev server, vitest's
+mocker and worker pool) rather than in code the Worker ships. Since this
+is a brand new project with nothing depending on the older behaviour,
+moved straight to wrangler 4 and vitest 5 rather than carrying known
+vulnerabilities forward; npm audit reports zero after the change.
+
 ### December 18, 2026: Blank sats and batt_v allowed only for phone sourced trips
 
 Section 8A.3 (the phone stand in) implies a phone trip may leave sats and
