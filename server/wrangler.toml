@@ -2,6 +2,17 @@ name = "bolt-server"
 main = "src/index.ts"
 compatibility_date = "2026-12-18"
 
+[vars]
+# Used only to build the feedback URL returned by POST /api/issue.
+# Point it at wherever web/tourist/ ends up served from.
+BASE_URL = "https://example.invalid"
+
+# SESSION_SECRET is not set here on purpose: it signs the login cookie
+# and must stay out of git. Set it with:
+#   npx wrangler secret put SESSION_SECRET
+# and, for local dev, put the same value in server/.dev.vars (git
+# ignored) as SESSION_SECRET=<value>.
+
 # Placeholders. Create the real resources with `wrangler d1 create bolt`
 # and `wrangler r2 bucket create bolt-trips`, then fill in database_id
 # below (R2 bucket binding needs no id, only the name).

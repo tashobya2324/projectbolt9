@@ -9,6 +9,18 @@ choices made along the way.
 
 ## The GPS trip logger (current project)
 
+### December 18, 2026: Slice 5, the gate app and issue and return
+
+Added login (a signed session cookie, no sessions table), PBKDF2
+password hashing, POST /api/issue and /api/return, and GET
+/api/gate/stats to the server, closing the gap Slice 3 left open:
+trips.issue_id now gets filled in once a return closes an issue's time
+window. Built the gate web app (web/gate/) against these: login, issue,
+return, counts and supply, and the unreturned list, the whole screen set
+Section 11 asks for that app. A gate account's own session decides which
+gate it issues for, rather than trusting a client supplied field; see
+docs/DECISIONS.md.
+
 ### December 18, 2026: Slice 4, the analysis pipeline
 
 Built analysis/analysis/pipeline.py: cleaning, stop detection, cell

@@ -92,6 +92,38 @@ is a brand new project with nothing depending on the older behaviour,
 moved straight to wrangler 4 and vitest 5 rather than carrying known
 vulnerabilities forward; npm audit reports zero after the change.
 
+### December 18, 2026: No sessions table, so a session is a signed cookie instead
+
+Section 9.1 requires a session cookie for login (HttpOnly, Secure,
+SameSite=Lax) but Section 6.2's table list has no sessions table to hold
+one server side. Rather than add a table the SRS does not list, the
+session is the user's id, role and gate, HMAC signed with a server side
+secret (server/src/session.ts) and sent back as the cookie itself; the
+server verifies the signature rather than looking a row up. The signing
+secret is a Cloudflare Workers secret (SESSION_SECRET), not a value in
+wrangler.toml, so it stays out of git; see server/README.md for how to
+set it.
+
+### December 18, 2026: A gate account's session.gate overrides the request body's gate field
+
+Section 9.1 lists `gate` as part of POST /api/issue's body, but a
+logged-in gate account's own users.gate column is the more trustworthy
+source for which gate is issuing: using the body field as-is would let
+one gate's login claim to be issuing on behalf of a different gate.
+server/src/index.ts uses session.gate when the account has one, and
+only falls back to the body field for an account with none pinned (an
+admin standing in for a gate, say). web/gate/app.js no longer asks the
+user for a gate name at all, since the normal case needs none.
+
+### December 18, 2026: Gate supply estimate assumes one shared device pool
+
+Section 9.1's /api/gate/stats needs a "supply estimate," but Section
+6.2's devices table has no gate column, so devices are not assigned to
+one gate. Read this as one shared pool across every gate: active
+devices minus however many are out anywhere right now
+(server/src/index.ts). Revisit if devices turn out to be bought and
+assigned per gate instead.
+
 ### December 18, 2026: Slow zone segments use the 50 m cell grid, not separate 100 m chunks
 
 Section 10 step 5 asks for OpenStreetMap track geometry when available,

@@ -24,6 +24,20 @@ npx wrangler d1 migrations apply bolt --local
 Both commands need a free Cloudflare account with no card on file, per
 AGENTS.md's budget rule.
 
+The login cookie is signed with SESSION_SECRET, which is not in
+wrangler.toml on purpose; set it with `npx wrangler secret put
+SESSION_SECRET` (and, for local dev, add the same value to a git
+ignored server/.dev.vars as `SESSION_SECRET=<value>`).
+
+There is no signup endpoint (Section 9.1 has none); create the first
+users and devices by hand:
+
+```
+node scripts/hash_password.mjs "a real password"
+npx wrangler d1 execute bolt --local --command "INSERT INTO users (email, pw_hash, role, gate) VALUES ('gate1@example.org', '<hash printed above>', 'gate', 'North')"
+npx wrangler d1 execute bolt --local --command "INSERT INTO devices (id, kind, token_hash, status, created_at) VALUES ('007', 'device', '<sha256 of the device token>', 'active', '2027-01-01T00:00:00Z')"
+```
+
 ## Tests
 
 ```

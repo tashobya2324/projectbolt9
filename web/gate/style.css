@@ -1,0 +1,9 @@
+/* Gate app specific styles. Builds on web/shared/style.css. */
+
+#app-section h2 {
+  margin-top: 2rem;
+}
+
+#issue-message.ok, #return-message.ok {
+  word-break: break-all;
+}

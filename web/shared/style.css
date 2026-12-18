@@ -1,0 +1,106 @@
+/* Shared base styles (docs/SRS.md Section 11): mobile first, readable in
+   sunlight, no external fonts. Each app's own stylesheet builds on this. */
+
+:root {
+  --ink: #0a0a0a;
+  --paper: #ffffff;
+  --accent: #0b5fff;
+  --danger: #b00020;
+  --ok: #0a7a2e;
+  --border: #0a0a0a;
+  font-size: 18px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  line-height: 1.4;
+}
+
+main {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+h1, h2 {
+  line-height: 1.2;
+}
+
+label {
+  display: block;
+  font-weight: 700;
+  margin-top: 1rem;
+}
+
+input, select, button {
+  font-size: 1rem;
+  padding: 0.6rem;
+  width: 100%;
+  margin-top: 0.25rem;
+  border: 2px solid var(--border);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+button {
+  margin-top: 1rem;
+  background: var(--accent);
+  color: var(--paper);
+  border-color: var(--accent);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button.secondary {
+  background: var(--paper);
+  color: var(--accent);
+}
+
+button.danger {
+  background: var(--danger);
+  border-color: var(--danger);
+}
+
+.error {
+  color: var(--danger);
+  font-weight: 700;
+  margin-top: 0.5rem;
+}
+
+.ok {
+  color: var(--ok);
+  font-weight: 700;
+  margin-top: 0.5rem;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 1rem;
+}
+
+th, td {
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  padding: 0.4rem 0.2rem;
+}
+
+.hidden {
+  display: none;
+}
+
+.demo-label {
+  background: #fff3cd;
+  border: 2px solid #997404;
+  padding: 0.5rem;
+  font-weight: 700;
+  text-align: center;
+}
