@@ -1,0 +1,9 @@
+/* Tourist app specific styles. Builds on web/shared/style.css. */
+
+#map {
+  height: 320px;
+  margin-top: 1rem;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}

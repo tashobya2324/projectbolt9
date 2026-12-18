@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BOLT trip</title>
+  <link rel="stylesheet" href="../shared/style.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+</head>
+<body>
+  <main>
+    <h1>Your trip</h1>
+
+    <section id="no-token-section" class="hidden">
+      <p>This page needs a trip link from the gate. Ask a park gate for
+      yours.</p>
+    </section>
+
+    <section id="waiting-section" class="hidden">
+      <h2>Almost there</h2>
+      <p>No trip file has arrived yet. Return the device to the gate,
+      then check back here.</p>
+    </section>
+
+    <div id="trip-section" class="hidden">
+      <section>
+        <h2>Your track</h2>
+        <div id="map"></div>
+        <p class="hint">Tap a point on your track to rate that place.</p>
+      </section>
+
+      <section id="rate-section" class="hidden">
+        <h2>Rate this place</h2>
+        <form id="rate-form">
+          <label for="rating">Rating</label>
+          <select id="rating" required>
+            <option value="">Choose a rating</option>
+            <option value="5">5, loved it</option>
+            <option value="4">4, really good</option>
+            <option value="3">3, good</option>
+            <option value="2">2, not great</option>
+            <option value="1">1, poor</option>
+          </select>
+          <label for="rate-text">A short note (optional)</label>
+          <input id="rate-text" maxlength="280" />
+          <button type="submit">Send</button>
+        </form>
+        <p id="rate-message" class="hidden"></p>
+      </section>
+
+      <section id="thank-you-section" class="hidden">
+        <h2>Thank you</h2>
+        <p>Your rating helps the park understand what visitors value.</p>
+      </section>
+    </div>
+  </main>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

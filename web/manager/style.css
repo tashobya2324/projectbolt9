@@ -43,3 +43,11 @@ main {
   border: 1px solid var(--border);
   background: var(--card);
 }
+
+#feedback-list button {
+  width: auto;
+  display: inline-block;
+  margin-top: 0.5rem;
+  margin-right: 0.5rem;
+  padding: 0.4rem 0.8rem;
+}

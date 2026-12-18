@@ -8,6 +8,7 @@ import { findDeviceByToken, extractBearerToken } from "./auth";
 import { cellPolygon } from "./cells";
 import { sha256Hex } from "./checksum";
 import { verifyPassword } from "./passwords";
+import { sanitizeText } from "./sanitize";
 import { Session, clearSessionCookie, extractSessionToken, sessionCookie, signSession, verifySession } from "./session";
 import { MAX_FILE_BYTES, firstError, validateCsv } from "./tripFormat";
 import { nearestDistanceM, parseFixes, summarizeTrip } from "./tripSummary";
@@ -473,6 +474,114 @@ app.post("/api/pins", async (c) => {
     .run();
 
   return jsonOk({ id: result.meta.last_row_id, lat: body.lat, lon: body.lon, label: body.label ?? null });
+});
+
+interface FeedbackBody {
+  trip_token?: string;
+  lat?: number;
+  lon?: number;
+  rating?: number;
+  text?: string;
+}
+
+const FEEDBACK_TEXT_MAX = 280;
+// Section 9.1 says to rate limit feedback per trip token but does not
+// give a number. Picked a small, simple pair of limits rather than
+// guess at a time window scheme: a short burst cap and a lifetime cap
+// per token. Logged in docs/DECISIONS.md.
+const FEEDBACK_RECENT_WINDOW_S = 60;
+const FEEDBACK_RECENT_MAX = 5;
+const FEEDBACK_LIFETIME_MAX = 50;
+
+app.post("/api/feedback", async (c) => {
+  const body = await c.req.json<FeedbackBody>();
+  if (
+    !body.trip_token ||
+    typeof body.lat !== "number" ||
+    typeof body.lon !== "number" ||
+    !Number.isInteger(body.rating) ||
+    (body.rating as number) < 1 ||
+    (body.rating as number) > 5
+  ) {
+    return jsonError("bad_request", "trip_token, lat, lon and a rating from 1 to 5 are required", 422);
+  }
+
+  const text = sanitizeText(body.text ?? "");
+  if (text.length > FEEDBACK_TEXT_MAX) {
+    return jsonError("bad_request", `text must be ${FEEDBACK_TEXT_MAX} characters or fewer`, 422);
+  }
+
+  const issue = await findIssueByTripToken(c.env.DB, body.trip_token);
+  if (!issue) {
+    return jsonError("not_found", "unknown trip token", 404);
+  }
+
+  const fixes = await loadTripFixes(c.env, issue.id);
+  if (!fixes) {
+    return jsonError("not_found", "no trip uploaded for that token yet", 404);
+  }
+  if (nearestDistanceM(fixes, body.lat, body.lon) > PIN_MAX_DISTANCE_M) {
+    return jsonError("bad_request", `feedback must be within ${PIN_MAX_DISTANCE_M} m of that trip's track`, 422);
+  }
+
+  const recentCount = await c.env.DB.prepare(
+    "SELECT COUNT(*) AS n FROM feedback WHERE trip_token = ? AND created_at >= ?"
+  )
+    .bind(body.trip_token, new Date(Date.now() - FEEDBACK_RECENT_WINDOW_S * 1000).toISOString())
+    .first<{ n: number }>();
+  const lifetimeCount = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM feedback WHERE trip_token = ?")
+    .bind(body.trip_token)
+    .first<{ n: number }>();
+  if ((recentCount?.n ?? 0) >= FEEDBACK_RECENT_MAX || (lifetimeCount?.n ?? 0) >= FEEDBACK_LIFETIME_MAX) {
+    return jsonError("rate_limited", "too much feedback from this trip token, try again later", 409);
+  }
+
+  const createdAt = new Date().toISOString();
+  await c.env.DB.prepare(
+    "INSERT INTO feedback (trip_token, lat, lon, rating, text, status, created_at) VALUES (?, ?, ?, ?, ?, 'pending', ?)"
+  )
+    .bind(body.trip_token, body.lat, body.lon, body.rating, text, createdAt)
+    .run();
+
+  return jsonOk({ status: "pending" });
+});
+
+// Not in Section 9.1's endpoint table, but POST /api/feedback/moderate
+// cannot be used without some way to see what is waiting to be
+// moderated; added as the smallest addition that makes that endpoint
+// usable. Logged in docs/DECISIONS.md.
+app.get("/api/feedback", async (c) => {
+  const session = await currentSession(c);
+  if (!session || session.role !== "manager") {
+    return jsonError("unauthorized", "manager login required", 401);
+  }
+  const status = c.req.query("status") ?? "pending";
+  const rows = await c.env.DB.prepare(
+    "SELECT id, trip_token, lat, lon, rating, text, status, created_at FROM feedback WHERE status = ? ORDER BY created_at"
+  )
+    .bind(status)
+    .all();
+  return jsonOk({ feedback: rows.results });
+});
+
+app.post("/api/feedback/moderate", async (c) => {
+  const session = await currentSession(c);
+  if (!session || session.role !== "manager") {
+    return jsonError("unauthorized", "manager login required", 401);
+  }
+
+  const body = await c.req.json<{ id?: number; action?: "approve" | "reject" }>();
+  if (!body.id || (body.action !== "approve" && body.action !== "reject")) {
+    return jsonError("bad_request", "id and action ('approve' or 'reject') are required", 422);
+  }
+
+  const status = body.action === "approve" ? "approved" : "rejected";
+  const result = await c.env.DB.prepare("UPDATE feedback SET status = ? WHERE id = ?").bind(status, body.id).run();
+  if (result.meta.changes === 0) {
+    return jsonError("not_found", "unknown feedback id", 404);
+  }
+
+  return jsonOk({ id: body.id, status });
 });
 
 export default app;

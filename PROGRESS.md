@@ -9,6 +9,18 @@ choices made along the way.
 
 ## The GPS trip logger (current project)
 
+### December 18, 2026: Slice 8, the tourist page and feedback with moderation
+
+Added POST /api/feedback (rating, a short note, sanitized before
+storage, rate limited per trip token with numbers picked since Section
+9.1 gives none) and POST /api/feedback/moderate, plus GET /api/feedback
+to list what is pending, since moderation needs something to look at.
+Built the tourist web app (web/tourist/): no login, a trip token in the
+URL, tap the track to rate a point, a thank you screen. Added the
+manager app's moderation screen that was deferred from Slice 6. Every
+endpoint in Section 9.1's table now exists; Section 14 steps 1 through 8
+are done.
+
 ### December 18, 2026: Slice 7, the operator app, and a visual redesign
 
 Asked the user Section 16 open question 4 directly, since it touches a

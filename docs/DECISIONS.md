@@ -26,6 +26,23 @@ without them for now.
 
 ## Decisions made so far
 
+### December 18, 2026: Feedback rate limit numbers
+
+Section 9.1 says to rate limit feedback per trip token but gives no
+number. Picked a simple pair of limits rather than design a real rate
+limiting scheme: no more than 5 submissions per trip token in a trailing
+60 seconds, and 50 per trip token ever (server/src/index.ts). Both are
+constants in one place to adjust later if they turn out wrong in the
+field.
+
+### December 18, 2026: GET /api/feedback added for the moderation queue
+
+Section 9.1 lists POST /api/feedback/moderate but no way to see what is
+waiting to be moderated. Added GET /api/feedback (manager login,
+?status= defaulting to pending) as the smallest addition that makes
+moderation usable, rather than leave the manager app with an approve or
+reject button and nothing to click it on.
+
 ### December 18, 2026: Operator access to their own trips is by trip token, answering open question 4
 
 Asked the user Section 16's open question 4 directly rather than

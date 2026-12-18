@@ -9,6 +9,9 @@ const refreshMapButton = document.getElementById("refresh-map-button");
 const mapMessage = document.getElementById("map-message");
 const gateCountsBody = document.getElementById("gate-counts-body");
 const supplyChart = document.getElementById("supply-chart");
+const refreshFeedbackButton = document.getElementById("refresh-feedback-button");
+const feedbackList = document.getElementById("feedback-list");
+const feedbackMessage = document.getElementById("feedback-message");
 
 const LOGGED_IN_KEY = "bolt_manager_logged_in";
 
@@ -127,6 +130,42 @@ async function refreshGateCounts() {
   }
 }
 
+async function refreshFeedback() {
+  try {
+    const { feedback } = await apiGet("/api/feedback?status=pending");
+    feedbackList.innerHTML = "";
+    for (const item of feedback) {
+      const li = document.createElement("li");
+      const stars = "*".repeat(item.rating);
+      li.innerHTML = `
+        <strong>${stars}</strong> ${item.text ? item.text : "(no note)"}
+        <br />
+        <button class="secondary" data-action="approve" data-id="${item.id}">Approve</button>
+        <button class="danger" data-action="reject" data-id="${item.id}">Reject</button>
+      `;
+      feedbackList.appendChild(li);
+    }
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 401) {
+      setLoggedIn(false);
+    }
+  }
+}
+
+feedbackList.addEventListener("click", async (event) => {
+  const button = event.target.closest("button[data-action]");
+  if (!button) return;
+  try {
+    await apiPost("/api/feedback/moderate", {
+      id: Number(button.dataset.id),
+      action: button.dataset.action,
+    });
+    refreshFeedback();
+  } catch (err) {
+    showMessage(feedbackMessage, err.message, "error");
+  }
+});
+
 loginForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   loginError.classList.add("hidden");
@@ -138,6 +177,7 @@ loginForm.addEventListener("submit", async (event) => {
     setLoggedIn(true);
     refreshMap();
     refreshGateCounts();
+    refreshFeedback();
   } catch (err) {
     showMessage(loginError, err.message, "error");
   }
@@ -149,11 +189,13 @@ logoutButton.addEventListener("click", async () => {
 });
 
 refreshMapButton.addEventListener("click", refreshMap);
+refreshFeedbackButton.addEventListener("click", refreshFeedback);
 
 if (sessionStorage.getItem(LOGGED_IN_KEY) === "1") {
   setLoggedIn(true);
   refreshMap();
   refreshGateCounts();
+  refreshFeedback();
 } else {
   setLoggedIn(false);
 }
