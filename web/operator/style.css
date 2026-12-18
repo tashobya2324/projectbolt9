@@ -1,0 +1,19 @@
+/* Operator app specific styles. Builds on web/shared/style.css. */
+
+#logout-button, #back-button {
+  margin-bottom: 1.25rem;
+}
+
+#map {
+  height: 320px;
+  margin-top: 1rem;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+#my-trips-list button {
+  margin-top: 0;
+  text-align: left;
+  font-weight: 400;
+}

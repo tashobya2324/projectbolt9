@@ -9,6 +9,31 @@ choices made along the way.
 
 ## The GPS trip logger (current project)
 
+### December 18, 2026: Slice 7, the operator app, and a visual redesign
+
+Asked the user Section 16 open question 4 directly, since it touches a
+privacy rule: operators now reach their own trip by trip token (the same
+mechanism the tourist page already uses), not a plate stored on their
+account. Built GET /api/trips/mine and POST /api/pins on that basis, and
+the operator web app (web/operator/): open a trip by token, a trip
+summary (distance, stops, longest stop), a Leaflet track, and tap to
+drop a pin.
+
+Redesigned every web app's look after direct feedback that the first
+pass looked terrible: a shared card based style (web/shared/style.css)
+with one accent color, generous spacing, and system fonts, kept mobile
+first and high contrast per Section 11. Set the Worker to serve web/
+itself via Cloudflare's Workers Assets, so the apps and the API share an
+origin and the session cookie actually works without CORS handling.
+
+Ran the whole stack locally end to end for the first time: migrations
+applied, a demo gate user, manager user, and device seeded
+(server/seed.sql), and all three apps reachable in a browser. Hit one
+environment quirk along the way: Wrangler's local dev server refuses
+state changing requests it detects as coming from an AI agent rather
+than a real browser, by design, so login and issue had to be verified by
+a human in a browser, not by script.
+
 ### December 18, 2026: Slice 6, the map API and the manager app
 
 Added GET /api/map/{layer} (heat, slow, interest, counts): k-anonymity

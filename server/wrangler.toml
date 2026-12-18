@@ -2,6 +2,15 @@ name = "bolt-server"
 main = "src/index.ts"
 compatibility_date = "2026-12-18"
 
+# Serves web/ as static files alongside the API: a request is served as
+# a file if one matches, otherwise it falls through to the Worker above
+# (every API route is under /api/, so there is no collision). Keeps the
+# web apps same-origin with the API, which the SameSite=Lax session
+# cookie (server/src/session.ts) needs to actually be sent.
+[assets]
+directory = "../web"
+binding = "ASSETS"
+
 [vars]
 # Used only to build the feedback URL returned by POST /api/issue.
 # Point it at wherever web/tourist/ ends up served from.

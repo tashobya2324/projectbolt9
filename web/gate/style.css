@@ -1,7 +1,7 @@
 /* Gate app specific styles. Builds on web/shared/style.css. */
 
-#app-section h2 {
-  margin-top: 2rem;
+#logout-button {
+  margin-bottom: 1.25rem;
 }
 
 #issue-message.ok, #return-message.ok {

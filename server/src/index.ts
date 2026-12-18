@@ -10,6 +10,7 @@ import { sha256Hex } from "./checksum";
 import { verifyPassword } from "./passwords";
 import { Session, clearSessionCookie, extractSessionToken, sessionCookie, signSession, verifySession } from "./session";
 import { MAX_FILE_BYTES, firstError, validateCsv } from "./tripFormat";
+import { nearestDistanceM, parseFixes, summarizeTrip } from "./tripSummary";
 
 export interface Env {
   DB: D1Database;
@@ -382,6 +383,96 @@ app.get("/api/map/:layer", async (c) => {
   }
 
   return jsonOk({ type: "FeatureCollection", features });
+});
+
+async function findIssueByTripToken(db: D1Database, tripToken: string) {
+  return db
+    .prepare("SELECT id, device_id, plate, gate, issued_at, returned_at FROM issues WHERE trip_token = ?")
+    .bind(tripToken)
+    .first<{ id: number; device_id: string; plate: string; gate: string; issued_at: string; returned_at: string | null }>();
+}
+
+async function loadTripFixes(env: Env, issueId: number) {
+  const trip = await env.DB.prepare("SELECT file_key FROM trips WHERE issue_id = ? ORDER BY id DESC LIMIT 1")
+    .bind(issueId)
+    .first<{ file_key: string }>();
+  if (!trip) return null;
+  const object = await env.BUCKET.get(trip.file_key);
+  if (!object) return null;
+  return parseFixes(await object.text());
+}
+
+// Section 16 open question 4 (plate to operator mapping) was answered as
+// "trip token only": an operator's own trip is whichever trip_token they
+// hold, the same mechanism Section 11 already uses for the tourist page,
+// rather than a stored plate list on the account. No operator login is
+// needed for v1; see docs/DECISIONS.md.
+app.get("/api/trips/mine", async (c) => {
+  const tripToken = c.req.query("t");
+  if (!tripToken) {
+    return jsonError("bad_request", "t (trip token) is required", 422);
+  }
+
+  const issue = await findIssueByTripToken(c.env.DB, tripToken);
+  if (!issue) {
+    return jsonError("not_found", "unknown trip token", 404);
+  }
+
+  const fixes = await loadTripFixes(c.env, issue.id);
+  if (!fixes) {
+    return jsonOk({ trip_token: tripToken, issued_at: issue.issued_at, returned_at: issue.returned_at, has_trip: false });
+  }
+
+  const summary = summarizeTrip(fixes);
+  return jsonOk({
+    trip_token: tripToken,
+    issued_at: issue.issued_at,
+    returned_at: issue.returned_at,
+    has_trip: true,
+    points: summary.points.map((f) => [f.lat, f.lon]),
+    distance_m: summary.distanceM,
+    stops: summary.stops,
+    longest_stop_s: summary.longestStopS,
+  });
+});
+
+interface PinBody {
+  trip_token?: string;
+  lat?: number;
+  lon?: number;
+  label?: string;
+}
+
+const PIN_MAX_DISTANCE_M = 100;
+
+app.post("/api/pins", async (c) => {
+  const body = await c.req.json<PinBody>();
+  if (!body.trip_token || typeof body.lat !== "number" || typeof body.lon !== "number") {
+    return jsonError("bad_request", "trip_token, lat and lon are required", 422);
+  }
+
+  const issue = await findIssueByTripToken(c.env.DB, body.trip_token);
+  if (!issue) {
+    return jsonError("not_found", "unknown trip token", 404);
+  }
+
+  const fixes = await loadTripFixes(c.env, issue.id);
+  if (!fixes) {
+    return jsonError("not_found", "no trip uploaded for that token yet", 404);
+  }
+
+  if (nearestDistanceM(fixes, body.lat, body.lon) > PIN_MAX_DISTANCE_M) {
+    return jsonError("bad_request", `pin must be within ${PIN_MAX_DISTANCE_M} m of your own track`, 422);
+  }
+
+  const createdAt = new Date().toISOString();
+  const result = await c.env.DB.prepare(
+    "INSERT INTO pins (issue_id, lat, lon, label, created_at) VALUES (?, ?, ?, ?, ?)"
+  )
+    .bind(issue.id, body.lat, body.lon, body.label ?? null, createdAt)
+    .run();
+
+  return jsonOk({ id: result.meta.last_row_id, lat: body.lat, lon: body.lon, label: body.label ?? null });
 });
 
 export default app;

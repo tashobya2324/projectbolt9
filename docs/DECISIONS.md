@@ -15,8 +15,9 @@ without them for now.
 1. ESP32 board: 30 or 38 pin. Confirm WROOM, not WROVER.
 2. Which GNSS module will be bought (affects baud rate and configuration).
 3. Pilot park and gate names (needed for the real geofence list).
-4. Is the plate to operator account mapping needed in v1, or can operators
-   view trips by trip token only.
+4. ~~Is the plate to operator account mapping needed in v1, or can
+   operators view trips by trip token only.~~ Answered December 18, 2026:
+   trip token only. See the decision below.
 5. Where the data will be hosted relative to the Data Protection and
    Privacy Act.
 6. Final k value and sensitive zone list, to be agreed with UWA.
@@ -24,6 +25,30 @@ without them for now.
    simulation.
 
 ## Decisions made so far
+
+### December 18, 2026: Operator access to their own trips is by trip token, answering open question 4
+
+Asked the user Section 16's open question 4 directly rather than
+guessing, since it touches a privacy rule (where plates may live).
+Answer: trip token only, the same mechanism Section 11 already uses for
+the tourist page. No plate is stored against an operator account and no
+operator login exists for v1; GET /api/trips/mine and POST /api/pins
+(server/src/index.ts) both take a trip_token, resolved through issues,
+rather than matching a session to a stored plate list. Section 9.1's
+"Operator" auth label on those two endpoints is superseded by this
+answer for v1.
+
+### December 18, 2026: The Worker serves web/ itself via Workers Assets
+
+POST /api/auth/login's session cookie is SameSite=Lax (Section 9.1),
+which a cross-origin fetch from a separately hosted static site would
+not reliably carry. Rather than add CORS handling for a split origin
+deployment, server/wrangler.toml's [assets] block serves web/ as static
+files from the same Worker, same origin, which is also consistent with
+Section 2's "Hosting v1: Cloudflare Workers (API), D1, R2, static assets
+for front end" reading as one deployment unit, not two. Revisit if the
+web apps ever need a separately hosted origin (a CDN, a different
+domain for the public tourist page, and so on).
 
 ### December 18, 2026: Repository pivot
 

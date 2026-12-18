@@ -38,6 +38,31 @@ npx wrangler d1 execute bolt --local --command "INSERT INTO users (email, pw_has
 npx wrangler d1 execute bolt --local --command "INSERT INTO devices (id, kind, token_hash, status, created_at) VALUES ('007', 'device', '<sha256 of the device token>', 'active', '2027-01-01T00:00:00Z')"
 ```
 
+seed.sql has a ready made demo gate user, manager user, and device for
+local development only; load it with `npx wrangler d1 execute bolt
+--local --file=seed.sql`. Its credentials are printed in its own
+comment. Never load it into a real deployment.
+
+## Running it locally
+
+```
+npm run dev
+```
+
+wrangler.toml's [assets] block serves web/ as static files from the
+same Worker, at the same origin, so the session cookie actually gets
+sent (SameSite=Lax needs same-origin, or it won't ride along on a
+cross-origin fetch). Once running:
+
+* Gate app: http://localhost:8787/gate/
+* Manager app: http://localhost:8787/manager/
+* Operator app: http://localhost:8787/operator/
+
+Upload a trip to try the whole loop: issue device 007 from the gate app,
+then POST a trip file to /api/trips with `Authorization: Bearer
+devtoken123`, then return the device from the gate app. sim/output/ has
+a synthetic one from `python -m analysis.simulate` (analysis/README.md).
+
 ## Tests
 
 ```

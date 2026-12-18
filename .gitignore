@@ -35,3 +35,6 @@ cad/*.stl.bak
 Thumbs.db
 .vscode/*
 !.vscode/extensions.json
+
+# local dev server log
+dev_server.log
