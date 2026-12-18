@@ -1,10 +1,15 @@
-# Bolt Progress Log
+# Bolt Progress Log (superseded)
 
-This file is the running record of what has been built and decided on this
-project, in plain language, for teammates, examiners, and any agent picking
-up the work later. Git history has the exact diffs; this file has the why
-and the current state in one place. Add a dated entry here whenever you
-finish a meaningful piece of work, whether you are a person or an agent.
+On December 18, 2026 this project was given a new specification that
+redefines BOLT entirely: a GPS trip logger for national park gates, sharing
+only the name with the tamper proof lock and fuel security system this
+file otherwise describes. That earlier implementation was removed from the
+working tree in the commit that made this change; it is still readable in
+git history before that commit if it is ever needed again.
+
+Everything below this point is the history of the earlier, now replaced
+project. Going forward, the current state lives in docs/STATUS.md and
+docs/DECISIONS.md instead of here.
 
 ## Current status, as of October 20, 2026
 

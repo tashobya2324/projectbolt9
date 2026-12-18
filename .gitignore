@@ -1,18 +1,33 @@
-# Next.js
-/.next/
-/out/
-
-# Node
-/node_modules/
-npm-debug.log*
-
-# Env
+# Secrets
 .env
-.env*.local
+.env.*.local
+.env.local
 
-# TypeScript
-next-env.d.ts
-*.tsbuildinfo
+# firmware (PlatformIO)
+firmware/.pio/
+firmware/.vscode/
+
+# server (Cloudflare Workers / npm)
+server/node_modules/
+server/.wrangler/
+server/dist/
+
+# web (if any tooling is ever added)
+web/node_modules/
+
+# analysis (Python)
+analysis/.venv/
+analysis/__pycache__/
+analysis/**/__pycache__/
+analysis/.pytest_cache/
+*.pyc
+
+# sim (generated synthetic trips, regenerate with analysis.simulate)
+sim/output/
+
+# cad
+cad/__pycache__/
+cad/*.stl.bak
 
 # OS / editor
 .DS_Store

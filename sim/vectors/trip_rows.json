@@ -1,0 +1,68 @@
+{
+  "_comment": "Language neutral test vectors for the Section 6.1 trip CSV format. Both the Python validator (analysis/analysis/trip_format.py) and the future TypeScript one (server/src) must agree with these, not with each other directly.",
+  "header": "utc,lat,lon,speed_mps,course,hdop,sats,batt_v",
+  "filenames": {
+    "valid": [
+      "D007_20270504T061201Z.csv",
+      "D1234_20270101T000000Z.csv"
+    ],
+    "invalid": [
+      "D07_20270504T061201Z.csv",
+      "D007-20270504T061201Z.csv",
+      "007_20270504T061201Z.csv",
+      "D007_20270504T061201Z.txt",
+      "d007_20270504T061201Z.csv"
+    ]
+  },
+  "rows": {
+    "valid_device": [
+      ["2027-05-04T06:12:01Z", "-0.592100", "30.948200", "0.0", "0.0", "1.2", "9", "4.08"],
+      ["2027-05-04T06:12:02Z", "-0.592105", "30.948210", "2.3", "88.0", "0.9", "11", "4.07"]
+    ],
+    "valid_phone": [
+      ["2027-05-04T06:12:01Z", "-0.592100", "30.948200", "0.0", "", "1.2", "", ""]
+    ],
+    "invalid": [
+      {
+        "fields": ["2027-05-04T06:12:01Z", "-0.592100", "30.948200", "0.0", "0.0", "1.2", "9"],
+        "allow_blank_phone_fields": false,
+        "reason_contains": "expected 8 fields"
+      },
+      {
+        "fields": ["2027-05-04 06:12:01", "-0.592100", "30.948200", "0.0", "0.0", "1.2", "9", "4.08"],
+        "allow_blank_phone_fields": false,
+        "reason_contains": "utc"
+      },
+      {
+        "fields": ["2027-05-04T06:12:01Z", "-0.5921", "30.948200", "0.0", "0.0", "1.2", "9", "4.08"],
+        "allow_blank_phone_fields": false,
+        "reason_contains": "lat"
+      },
+      {
+        "fields": ["2027-05-04T06:12:01Z", "-95.000000", "30.948200", "0.0", "0.0", "1.2", "9", "4.08"],
+        "allow_blank_phone_fields": false,
+        "reason_contains": "lat"
+      },
+      {
+        "fields": ["2027-05-04T06:12:01Z", "-0.592100", "30.948200", "0.03", "0.0", "1.2", "9", "4.08"],
+        "allow_blank_phone_fields": false,
+        "reason_contains": "speed_mps"
+      },
+      {
+        "fields": ["2027-05-04T06:12:01Z", "-0.592100", "30.948200", "0.0", "", "1.2", "9", "4.08"],
+        "allow_blank_phone_fields": false,
+        "reason_contains": "course"
+      },
+      {
+        "fields": ["2027-05-04T06:12:01Z", "-0.592100", "30.948200", "0.0", "0.0", "1.2", "", "4.08"],
+        "allow_blank_phone_fields": false,
+        "reason_contains": "sats"
+      },
+      {
+        "fields": ["2027-05-04T06:12:01Z", "-0.592100", "30.948200", "0.0", "0.0", "1.2", "-1", "4.08"],
+        "allow_blank_phone_fields": false,
+        "reason_contains": "sats"
+      }
+    ]
+  }
+}
