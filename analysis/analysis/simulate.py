@@ -81,6 +81,7 @@ def simulate_trip(
     half = leg_seconds // 2
     cruise_leg(0, leg_m / leg_seconds * half, 0.0, half, cruise_speed_mps)
     stop_start_utc = t
+    stop_lat, stop_lon = lat0, lon0
     stand_still(stop_seconds)
     stop_end_utc = t
     cruise_leg(0, leg_m / leg_seconds * (leg_seconds - half), 0.0, leg_seconds - half, cruise_speed_mps)
@@ -92,8 +93,11 @@ def simulate_trip(
     after = slow_leg_seconds - slow_zone_seconds - before
     cruise_leg(-slow_leg_m * before / (before + after), 0, 270.0, before, cruise_speed_mps)
     slow_zone_start_utc = t
+    slow_zone_start_lat, slow_zone_start_lon = lat0, lon0
     cruise_leg(0, 0, 270.0, slow_zone_seconds, slow_zone_speed_mps)
     slow_zone_end_utc = t
+    slow_zone_lat = (slow_zone_start_lat + lat0) / 2
+    slow_zone_lon = (slow_zone_start_lon + lon0) / 2
     cruise_leg(-slow_leg_m * after / (before + after), 0, 270.0, after, cruise_speed_mps)
 
     # South leg, back to the origin.
@@ -102,8 +106,18 @@ def simulate_trip(
     ground_truth = {
         "_comment": "Synthetic ground truth for a simulated trip. Not a real device log.",
         "device_id": device_id,
-        "stop": {"start_utc": stop_start_utc.isoformat().replace("+00:00", "Z"), "end_utc": stop_end_utc.isoformat().replace("+00:00", "Z")},
-        "slow_zone": {"start_utc": slow_zone_start_utc.isoformat().replace("+00:00", "Z"), "end_utc": slow_zone_end_utc.isoformat().replace("+00:00", "Z")},
+        "stop": {
+            "start_utc": stop_start_utc.isoformat().replace("+00:00", "Z"),
+            "end_utc": stop_end_utc.isoformat().replace("+00:00", "Z"),
+            "lat": stop_lat,
+            "lon": stop_lon,
+        },
+        "slow_zone": {
+            "start_utc": slow_zone_start_utc.isoformat().replace("+00:00", "Z"),
+            "end_utc": slow_zone_end_utc.isoformat().replace("+00:00", "Z"),
+            "lat": slow_zone_lat,
+            "lon": slow_zone_lon,
+        },
     }
     return fixes, ground_truth
 

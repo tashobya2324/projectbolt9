@@ -1,15 +1,55 @@
-# Bolt Progress Log (superseded)
+# Bolt Progress Log
+
+A running, dated log of each build slice as it is finished, for anyone
+picking up this project without reading every commit. docs/STATUS.md
+holds only the current snapshot (what works, what is stubbed, what is
+blocked); this file keeps the history of how it got there. Most recent
+entry first. See docs/DECISIONS.md for the reasoning behind individual
+choices made along the way.
+
+## The GPS trip logger (current project)
+
+### December 18, 2026: Slice 4, the analysis pipeline
+
+Built analysis/analysis/pipeline.py: cleaning, stop detection, cell
+binning, slow zone detection, DBSCAN area of interest clustering, k
+anonymity suppression, and sensitive zone blurring or delay (SRS Section
+10). Tested against the trip simulator across several synthetic
+vehicles, including a recall check matching Section 13's own acceptance
+test: a planted stop recovered within 100 m, with every public cell and
+cluster at or above k.
+
+### December 18, 2026: Slice 3, the server core
+
+Built server/ as a Cloudflare Worker (Hono): the D1 schema from Section
+6.2, device token auth, and POST /api/trips with its checksum,
+duplicate, size, and format rules. Its trip format validator agrees with
+the Python one through the shared vectors in sim/vectors/trip_rows.json.
+Picked current major versions of wrangler and vitest after the first
+choice turned up known vulnerabilities in dev tooling; see
+docs/DECISIONS.md.
+
+### December 18, 2026: Slice 2 (data contract) and the start of Slice 1
+
+Replaced the entire earlier project (see below) with the GPS trip logger
+specification in docs/SRS.md. Laid out the repository the way that
+specification asks for, wrote the pointer and process files it requires
+(CLAUDE.md, docs/STATUS.md, docs/DECISIONS.md, a rewritten AGENTS.md and
+README.md), and built the Section 6.1 trip CSV format: a Python
+validator, the language neutral test vectors in sim/vectors/, and a
+synthetic trip simulator with a planted stop and slow zone. Found and
+logged a real inconsistency in the SRS itself: its stated rule for
+latitude and longitude decimals does not match its own worked example
+(see docs/DECISIONS.md).
+
+## The earlier project (replaced)
 
 On December 18, 2026 this project was given a new specification that
 redefines BOLT entirely: a GPS trip logger for national park gates, sharing
 only the name with the tamper proof lock and fuel security system this
-file otherwise describes. That earlier implementation was removed from the
-working tree in the commit that made this change; it is still readable in
-git history before that commit if it is ever needed again.
-
-Everything below this point is the history of the earlier, now replaced
-project. Going forward, the current state lives in docs/STATUS.md and
-docs/DECISIONS.md instead of here.
+section otherwise describes. That earlier implementation was removed from
+the working tree in the commit that made the change; it is still readable
+in git history before that commit if it is ever needed again.
 
 ## Current status, as of October 20, 2026
 

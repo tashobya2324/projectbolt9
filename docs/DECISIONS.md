@@ -92,6 +92,30 @@ is a brand new project with nothing depending on the older behaviour,
 moved straight to wrangler 4 and vitest 5 rather than carrying known
 vulnerabilities forward; npm audit reports zero after the change.
 
+### December 18, 2026: Slow zone segments use the 50 m cell grid, not separate 100 m chunks
+
+Section 10 step 5 asks for OpenStreetMap track geometry when available,
+else 100 m chunks of the trip path, as the unit a slow zone is detected
+over. Built detect_slow_zones (analysis/analysis/pipeline.py) on the same
+50 m cell grid that bin_into_cells already produces instead of a second,
+separate 100 m chunking scheme. A real OSM based segmentation, matching
+different vehicles' paths to the same stretch of road, is a bigger piece
+of work on its own; reusing the existing grid avoids building a second
+spatial index for this slice and is close enough at this scale (50 m
+against the suggested 100 m fallback) not to change the semantics.
+Revisit if OSM geometry is added later.
+
+### December 18, 2026: A slow zone's typical speed is an external baseline, not computed here
+
+Section 10 step 5 compares each cell's today speed to its typical speed
+but does not say how typical speed is computed. detect_slow_zones takes
+typical_speed_by_cell as an argument rather than deriving it from
+history inside the pipeline, since building that baseline (e.g. a
+trailing median over the cells table's past days) is a cross day
+operation the per-trip pipeline functions here do not own. Whatever
+calls detect_slow_zones once real data exists is responsible for reading
+that baseline out of the cells table first.
+
 ### December 18, 2026: Blank sats and batt_v allowed only for phone sourced trips
 
 Section 8A.3 (the phone stand in) implies a phone trip may leave sats and
