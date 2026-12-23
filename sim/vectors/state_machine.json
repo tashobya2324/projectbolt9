@@ -1,0 +1,71 @@
+{
+  "_comment": "Section 8A.6 shared vectors for Section 8.1's state machine: BOOT, ACQUIRE, LOGGING, NEAR_GATE, SYNC.",
+  "cases": [
+    {
+      "name": "BOOT always moves on to ACQUIRE",
+      "state": "BOOT",
+      "input": {},
+      "next_state": "ACQUIRE"
+    },
+    {
+      "name": "ACQUIRE waits for a valid fix",
+      "state": "ACQUIRE",
+      "input": { "has_valid_fix": false },
+      "next_state": "ACQUIRE"
+    },
+    {
+      "name": "ACQUIRE moves to LOGGING once a fix is valid",
+      "state": "ACQUIRE",
+      "input": { "has_valid_fix": true },
+      "next_state": "LOGGING"
+    },
+    {
+      "name": "LOGGING stays put outside every geofence",
+      "state": "LOGGING",
+      "input": { "inside_gate_geofence": false, "speed_kmh": 0 },
+      "next_state": "LOGGING"
+    },
+    {
+      "name": "LOGGING stays put inside a geofence but still moving fast",
+      "state": "LOGGING",
+      "input": { "inside_gate_geofence": true, "speed_kmh": 40 },
+      "next_state": "LOGGING"
+    },
+    {
+      "name": "LOGGING moves to NEAR_GATE inside a geofence and slow",
+      "state": "LOGGING",
+      "input": { "inside_gate_geofence": true, "speed_kmh": 5 },
+      "next_state": "NEAR_GATE"
+    },
+    {
+      "name": "NEAR_GATE waits for the gate's Wi-Fi",
+      "state": "NEAR_GATE",
+      "input": { "wifi_found": false, "minutes_in_state": 2 },
+      "next_state": "NEAR_GATE"
+    },
+    {
+      "name": "NEAR_GATE moves to SYNC once Wi-Fi is found",
+      "state": "NEAR_GATE",
+      "input": { "wifi_found": true, "minutes_in_state": 2 },
+      "next_state": "SYNC"
+    },
+    {
+      "name": "NEAR_GATE times out back to LOGGING after 10 minutes",
+      "state": "NEAR_GATE",
+      "input": { "wifi_found": false, "minutes_in_state": 10 },
+      "next_state": "LOGGING"
+    },
+    {
+      "name": "SYNC waits for every file to upload",
+      "state": "SYNC",
+      "input": { "sync_complete": false },
+      "next_state": "SYNC"
+    },
+    {
+      "name": "SYNC returns to LOGGING once every file is acknowledged",
+      "state": "SYNC",
+      "input": { "sync_complete": true },
+      "next_state": "LOGGING"
+    }
+  ]
+}

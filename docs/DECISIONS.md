@@ -26,6 +26,38 @@ without them for now.
 
 ## Decisions made so far
 
+### December 23, 2026: Installed a C++ compiler per user, not machine wide
+
+This machine had no C++ compiler, and the normal fix (`choco install
+mingw`) needs an elevated shell this environment does not have.
+Installed WinLibs' GCC build instead via `winget install
+BrechtSanders.WinLibs.POSIX.UCRT --scope user`, which unpacks a portable
+toolchain under the current user's WinGet packages folder with no
+elevation. `pio test -e native` then passed all 9 cases across the three
+firmware Unity test files. One real bug surfaced once it could compile:
+`trip_logic.cpp` used `M_PI`, a POSIX/MSVC extension `<cmath>` does not
+guarantee on MinGW; replaced it with a local `kPi` constant.
+
+### December 23, 2026: Phone replay keeps a CSV file's rows unchanged
+
+Section 8A.7 requires that replaying a simulated route produce the same
+cells and clusters as uploading that file directly. For a CSV replay
+input the simplest way to guarantee this is to keep each row's fields
+exactly as given, instead of re-deriving or re-filtering them through the
+logging rule a second time; only a GPX input (which has no speed, course
+or hdop columns) is passed through `shouldLog` to decide which points
+survive, since GPX was never filtered by the logging rule in the first
+place.
+
+### December 23, 2026: Phone batt_v is always left blank
+
+Section 8A.3 allows `batt_v` to come from the Battery Status API "where
+available." That API only exposes a 0 to 1 charge level, not a voltage,
+and is removed or restricted in most current browsers (Safari and recent
+Chrome). Rather than invent a fake voltage from a charge level, the phone
+app always leaves `batt_v` blank, which Section 8A.3 already allows for
+phone sourced trips.
+
 ### December 18, 2026: Feedback rate limit numbers
 
 Section 9.1 says to rate limit feedback per trip token but gives no

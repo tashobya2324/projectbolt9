@@ -1,0 +1,13 @@
+{
+  "name": "BOLT phone logger",
+  "short_name": "BOLT phone",
+  "description": "Phone stand in for the BOLT GPS trip logger, for testing and field use before the ESP32 device exists.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f4f6",
+  "theme_color": "#2563eb",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BOLT phone logger</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <meta name="theme-color" content="#2563eb" />
+  <link rel="stylesheet" href="../shared/style.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main>
+    <h1>BOLT phone logger</h1>
+    <p class="hint">
+      A stand in for the real device, for testing and field use before the ESP32 prototype exists.
+      Trip accuracy and battery claims for the pilot come from the real device only.
+    </p>
+
+    <section>
+      <h2>Status</h2>
+      <p>
+        <span id="status-led" class="led led-off"></span>
+        <span id="status-text">Not recording</span>
+      </p>
+      <table>
+        <tbody>
+          <tr><th>GPS accuracy</th><td id="status-accuracy">-</td></tr>
+          <tr><th>Points stored</th><td id="status-points">0</td></tr>
+          <tr><th>Trip length</th><td id="status-length">0 m</td></tr>
+          <tr><th>Unsynced trips</th><td id="status-unsynced">0</td></tr>
+          <tr><th>Last upload</th><td id="status-upload">-</td></tr>
+        </tbody>
+      </table>
+      <p id="wake-lock-warning" class="error hidden">
+        The screen could not be kept on. Keep this page in the foreground and the screen unlocked, or points will be missed.
+      </p>
+    </section>
+
+    <section>
+      <h2>Recording</h2>
+      <button id="start-button">Start trip</button>
+      <button id="stop-button" class="secondary hidden">Stop trip</button>
+      <button id="gate-button" class="secondary hidden">I'm at the gate</button>
+      <p id="record-error" class="error hidden"></p>
+      <p id="gate-hint" class="hint hidden">Near a configured gate. Sync will start automatically, or tap the button above.</p>
+    </section>
+
+    <section>
+      <h2>Settings</h2>
+      <form id="settings-form">
+        <label for="device-id">Device ID (digits only)</label>
+        <input id="device-id" placeholder="e.g. 007" />
+
+        <label for="device-token">Device token</label>
+        <input id="device-token" type="password" placeholder="enter once, stored on this phone only" />
+        <p class="hint" id="token-status">No token stored.</p>
+
+        <label for="server-url">Server URL</label>
+        <input id="server-url" placeholder="https://example.workers.dev" />
+
+        <label for="geofences">Gate geofences (JSON)</label>
+        <input id="geofences" placeholder='[{"name":"North","lat":0,"lon":0,"radius_m":150}]' />
+
+        <button type="submit">Save settings</button>
+      </form>
+      <p id="settings-saved" class="ok hidden">Saved.</p>
+    </section>
+
+    <section>
+      <h2>Replay mode</h2>
+      <p class="hint">Load a Section 6.1 CSV or a GPX file and drive it through the same recording code, to produce a trip indoors.</p>
+      <input id="replay-file" type="file" accept=".csv,.gpx" />
+      <label for="replay-speed">Playback speed</label>
+      <select id="replay-speed">
+        <option value="1">1x</option>
+        <option value="5" selected>5x</option>
+        <option value="10">10x</option>
+        <option value="20">20x</option>
+      </select>
+      <button id="replay-button" class="secondary">Replay</button>
+      <p id="replay-error" class="error hidden"></p>
+    </section>
+
+    <section>
+      <h2>Unsynced trips</h2>
+      <p id="no-trips-message" class="hint hidden">Nothing waiting to sync.</p>
+      <ul id="trips-list"></ul>
+    </section>
+
+    <section>
+      <h2>Known limits of this stand in</h2>
+      <ul>
+        <li>Browsers pause or throttle background pages: keep this page in the foreground with the screen on during a trip.</li>
+        <li>Phone GPS accuracy, power use and in-vehicle behaviour differ from the ESP32 module; results here do not validate the real device.</li>
+        <li>Some browsers ask for location permission again each session, and require HTTPS.</li>
+      </ul>
+    </section>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

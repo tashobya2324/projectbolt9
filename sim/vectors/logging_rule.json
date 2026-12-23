@@ -1,0 +1,47 @@
+{
+  "_comment": "Section 8A.6 shared vectors for FR2 / Section 8A.2's logging rule: record a point when moving (speed above 1 m/s or distance moved over 3 m since the last logged point) at up to 1 per second, and one per 10 s when stopped. Both firmware/lib and web/shared/tripLogic.js must pass these.",
+  "cases": [
+    {
+      "name": "first point is always logged",
+      "previous": null,
+      "candidate": { "utc": "2027-01-01T00:00:00Z", "lat": 0.0, "lon": 0.0, "speed_mps": 0.0 },
+      "should_log": true
+    },
+    {
+      "name": "moving, 1 second later, logs",
+      "previous": { "utc": "2027-01-01T00:00:00Z", "lat": 0.0, "lon": 0.0 },
+      "candidate": { "utc": "2027-01-01T00:00:01Z", "lat": 0.00002, "lon": 0.0, "speed_mps": 5.0 },
+      "should_log": true
+    },
+    {
+      "name": "moving, 0.5 seconds later, does not log yet",
+      "previous": { "utc": "2027-01-01T00:00:00Z", "lat": 0.0, "lon": 0.0 },
+      "candidate": { "utc": "2027-01-01T00:00:00.5Z", "lat": 0.00001, "lon": 0.0, "speed_mps": 5.0 },
+      "should_log": false
+    },
+    {
+      "name": "stopped, 9 seconds later, does not log yet",
+      "previous": { "utc": "2027-01-01T00:00:00Z", "lat": 0.0, "lon": 0.0 },
+      "candidate": { "utc": "2027-01-01T00:00:09Z", "lat": 0.0, "lon": 0.0, "speed_mps": 0.0 },
+      "should_log": false
+    },
+    {
+      "name": "stopped, 10 seconds later, logs",
+      "previous": { "utc": "2027-01-01T00:00:00Z", "lat": 0.0, "lon": 0.0 },
+      "candidate": { "utc": "2027-01-01T00:00:10Z", "lat": 0.0, "lon": 0.0, "speed_mps": 0.0 },
+      "should_log": true
+    },
+    {
+      "name": "slow speed but moved over 3 m counts as moving",
+      "previous": { "utc": "2027-01-01T00:00:00Z", "lat": 0.0, "lon": 0.0 },
+      "candidate": { "utc": "2027-01-01T00:00:01Z", "lat": 0.00004, "lon": 0.0, "speed_mps": 0.2 },
+      "should_log": true
+    },
+    {
+      "name": "speed just above 1 m/s but barely moved still counts as moving",
+      "previous": { "utc": "2027-01-01T00:00:00Z", "lat": 0.0, "lon": 0.0 },
+      "candidate": { "utc": "2027-01-01T00:00:01Z", "lat": 0.000001, "lon": 0.0, "speed_mps": 1.1 },
+      "should_log": true
+    }
+  ]
+}

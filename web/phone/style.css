@@ -1,0 +1,39 @@
+/* Phone app specific styles, built on web/shared/style.css. */
+
+.led {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  margin-right: 0.4rem;
+  vertical-align: middle;
+}
+
+.led-off {
+  background: var(--border);
+}
+
+.led-logging {
+  background: var(--ok);
+}
+
+.led-near-gate {
+  background: #d97706;
+}
+
+.led-sync {
+  background: var(--accent);
+  animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+#trips-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}

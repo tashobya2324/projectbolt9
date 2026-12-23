@@ -9,6 +9,23 @@ choices made along the way.
 
 ## The GPS trip logger (current project)
 
+### December 23, 2026: Slice 9, firmware logic library and the backfilled phone app
+
+Realized step 2b (the phone stand in) had been skipped after step 3 and
+built it now, together with step 9, since both need the same Section
+8A.6 shared logic. Wrote the shared vectors
+(sim/vectors/logging_rule.json, geofence.json, state_machine.json), the
+JS implementation (web/shared/tripLogic.js, verified against all three
+vectors by web/shared/tripLogic.test.mjs), and its C++ port
+(firmware/lib/trip_logic, trip_format, upload_tracker) with native Unity
+tests. Built web/phone/: a PWA with offline storage, wake lock, the
+shared logging rule and state machine driving gate sync, checksum
+verified upload, settings and a CSV/GPX replay mode. This machine had no
+C++ compiler; installed one per user via winget (no admin needed, see
+docs/DECISIONS.md) and ran `pio test -e native`, which passed all 9
+cases across the three firmware test files, confirming the C++ port
+matches the JS side's vectors exactly.
+
 ### December 18, 2026: Slice 8, the tourist page and feedback with moderation
 
 Added POST /api/feedback (rating, a short note, sanitized before

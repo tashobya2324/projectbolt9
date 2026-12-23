@@ -3,11 +3,33 @@
 What works, what is stubbed, and what is blocked, kept current after every
 vertical slice (docs/SRS.md Section 0, rule 2). Most recent slice first.
 
-## Current state, as of December 18, 2026
+## Current state, as of December 23, 2026
 
 ### Works
 
-Steps 1 through 8 of the build order (Section 14) are all in place:
+Steps 1 through 8 of the build order (Section 14) are all in place, plus
+step 2b (the phone stand in, backfilled now since it was skipped
+earlier) and most of step 9 (the firmware logic library):
+
+* `sim/vectors/logging_rule.json`, `geofence.json` and
+  `state_machine.json` are the language-neutral vectors required by
+  Section 8A.6, covering the logging rule, the gate geofence test and the
+  Section 8.1 state machine.
+* `web/shared/tripLogic.js` implements all three in JavaScript, used
+  directly by the phone app; `web/shared/tripLogic.test.mjs` (Node's
+  built in test runner) passes all three vector files.
+* `firmware/lib/trip_logic`, `trip_format` and `upload_tracker` are the
+  C++ port of the same logic, the CSV line formatter, and the upload
+  bookkeeping class. `pio test -e native` passes all 9 cases across
+  their three Unity test files (`firmware/test/`), confirming the C++
+  side matches the JS side's vectors exactly.
+* `web/phone/` is the Section 8A phone stand in: a vanilla JS PWA
+  (manifest, service worker) with start/stop recording via
+  `navigator.geolocation.watchPosition`, a Screen Wake Lock, IndexedDB
+  storage batched every 30 s, the shared logging rule and state machine
+  driving an automatic gate sync prompt, CSV upload with checksum
+  verification, a settings screen, and a replay mode for a CSV or GPX
+  file.
 
 * The repository layout matches SRS Section 3.1.
 * The Section 6.1 trip CSV format has two validators that agree through
@@ -40,7 +62,13 @@ Steps 1 through 8 of the build order (Section 14) are all in place:
 
 ### Stubbed
 
-* firmware/ and cad/ are empty; no slice touching them has started.
+* cad/ is empty; no slice touching it has started.
+* The `esp32` PlatformIO environment itself does not exist yet (only
+  `native`); building for real hardware is step 10, blocked on hardware
+  and open questions 1 to 2.
+* The phone app has no automated tests of its own beyond the shared
+  `tripLogic.test.mjs` vectors; its IndexedDB/UI flow has only been
+  syntax checked (`node --check`), not run in a browser yet.
 * The server has no real Cloudflare resources yet; wrangler.toml has a
   placeholder D1 database id, and SESSION_SECRET is only set for local
   dev (server/.dev.vars, git ignored). See server/README.md.
@@ -59,16 +87,14 @@ Steps 1 through 8 of the build order (Section 14) are all in place:
 
 ### Blocked
 
-Nothing for any of steps 1 through 8. Steps 9 and 10 (firmware on the
-physical ESP32) are blocked until hardware is assembled; see
-docs/DECISIONS.md for the open questions that also need an answer before
-firmware and the pilot can finish.
+Step 10 (firmware on the physical ESP32) is blocked until hardware is
+assembled; see docs/DECISIONS.md for the open questions that also need
+an answer before firmware and the pilot can finish. Nothing else is
+blocked.
 
 ## Next slice
 
-Section 14 step 9: the firmware logic library (firmware/lib/) with
-native, laptop runnable unit tests: the state machine, geofence test,
-interval decision, and CSV line formatting. Needs no hardware. Step 11's
-hardening work (rate limits beyond feedback's, the purge script, security
-headers, an accessibility pass) is also unblocked and could run before
-or alongside step 9, since it needs no hardware either.
+Try the phone app in a real browser (it has only been syntax checked so
+far). Step 11's hardening work (rate limits beyond feedback's, the purge
+script, security headers, an accessibility pass) is unblocked and ready
+to start next, since it needs no hardware either.

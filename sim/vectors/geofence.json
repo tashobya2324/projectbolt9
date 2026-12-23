@@ -1,0 +1,14 @@
+{
+  "_comment": "Section 8A.6 shared vectors for the gate geofence test (Section 8.1's NEAR_GATE entry condition and Section 8.2's configured geofence list: name, lat, lon, radius).",
+  "geofences": [
+    { "name": "North", "lat": 0.0, "lon": 0.0, "radius_m": 150 },
+    { "name": "South", "lat": 0.01, "lon": 0.0, "radius_m": 150 }
+  ],
+  "cases": [
+    { "name": "at the center of North", "lat": 0.0, "lon": 0.0, "expected_gate": "North" },
+    { "name": "just inside North's radius", "lat": 0.0012, "lon": 0.0, "expected_gate": "North" },
+    { "name": "just outside North's radius", "lat": 0.0015, "lon": 0.0, "expected_gate": null },
+    { "name": "far from every geofence", "lat": 1.0, "lon": 1.0, "expected_gate": null },
+    { "name": "at the center of South", "lat": 0.01, "lon": 0.0, "expected_gate": "South" }
+  ]
+}
