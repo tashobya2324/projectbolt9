@@ -58,6 +58,41 @@ Chrome). Rather than invent a fake voltage from a charge level, the phone
 app always leaves `batt_v` blank, which Section 8A.3 already allows for
 phone sourced trips.
 
+### December 23, 2026: New rate limit numbers (step 11 hardening)
+
+Section 12 asks for rate limits but, like feedback's, gives no numbers.
+Picked simple limits the same way: login, 10 attempts per email per 15
+minutes (counts every attempt, not just failures, to slow guessing
+regardless of whether one lands); trip uploads, 20 per device per hour
+(generous enough to cover retries after a dropped connection); pins, 50
+per trip lifetime (an operator drops a handful per trip, not hundreds).
+All three return 429, unlike feedback's existing 409; kept feedback's as
+is rather than risk breaking anything calling it, logged as a small
+inconsistency to clean up if this ever gets revisited.
+
+### December 23, 2026: Security headers need the Worker in front of static files
+
+Workers Assets serves a matching static file itself, without invoking
+this Worker, so a header middleware in `index.ts` would only ever reach
+`/api/` responses. Set `run_worker_first = true` in `wrangler.toml` and
+added a catch-all route that calls `env.ASSETS.fetch()` itself, so the
+headers apply to every response. No HSTS header: it would force HTTPS on
+this origin even during local http dev, which nothing else in this
+project assumes yet.
+
+### December 23, 2026: Purge script shells out to Wrangler, raw trip age is started_at
+
+`scripts/purge.py` (Section 12) needs no new Cloudflare credentials: it
+shells out to the Wrangler CLI already set up in `server/`, the same
+alternative Section 9.3 already allows for the analysis pipeline writing
+to D1 without a Worker. A trip's age is measured from `started_at` (when
+the drive happened), not `uploaded_at`, since that is what a retention
+policy is actually about. `--mode deidentify` deletes the R2 file and
+blanks `trips.file_key` but keeps the row, so trip counts in later
+reports stay correct; `--mode delete` (the default) removes the row too.
+Verified by hand against the local D1/R2 (both modes); not something an
+automated test can easily cover without faking the Wrangler CLI.
+
 ### December 18, 2026: Feedback rate limit numbers
 
 Section 9.1 says to rate limit feedback per trip token but gives no

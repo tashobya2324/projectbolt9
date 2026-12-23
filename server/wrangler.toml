@@ -10,6 +10,12 @@ compatibility_date = "2026-12-18"
 [assets]
 directory = "../web"
 binding = "ASSETS"
+# Without this, Workers Assets serves a matching static file without ever
+# calling this Worker, so the security header middleware in src/index.ts
+# (Section 12) would only cover /api/ responses. Routing every request
+# through the Worker first lets index.ts's final `app.get("*", ...)`
+# fallback serve the static files itself and still add the headers.
+run_worker_first = true
 
 [vars]
 # Used only to build the feedback URL returned by POST /api/issue.

@@ -9,6 +9,23 @@ choices made along the way.
 
 ## The GPS trip logger (current project)
 
+### December 23, 2026: Slice 11, hardening
+
+Added rate limits beyond feedback's existing one: login (10 attempts per
+email per 15 minutes, counting every attempt so guessing is slowed
+whether or not one lands), trip uploads (20 per device per hour), and
+pins (50 per trip lifetime). Added scripts/purge.py, the Section 12 admin
+script that deletes or de-identifies trips older than a given number of
+days, shelling out to the already configured Wrangler CLI; verified by
+hand against the local D1/R2 in both modes. Every response now carries a
+CSP and other security headers, including static pages, which needed
+wrangler.toml's `run_worker_first` so the Worker sees every request
+rather than Workers Assets answering static files on its own. An
+accessibility pass added `aria-live` to the dynamic status and error
+text across all five web apps. The user separately reported the phone
+app was not straightforward to connect to and simulate with a real
+phone; still being diagnosed.
+
 ### December 23, 2026: Slice 9, firmware logic library and the backfilled phone app
 
 Realized step 2b (the phone stand in) had been skipped after step 3 and

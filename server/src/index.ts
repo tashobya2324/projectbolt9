@@ -16,6 +16,7 @@ import { nearestDistanceM, parseFixes, summarizeTrip } from "./tripSummary";
 export interface Env {
   DB: D1Database;
   BUCKET: R2Bucket;
+  ASSETS: Fetcher;
   SESSION_SECRET: string;
   BASE_URL: string;
 }
@@ -23,6 +24,29 @@ export interface Env {
 const K_ANONYMITY = 5; // matches analysis/analysis/pipeline.py's Config.k_anonymity default; see docs/DECISIONS.md
 
 const app = new Hono<{ Bindings: Env }>();
+
+// Section 12: "security headers on web responses (CSP, no inline scripts
+// where practical)". Applied to every response, API and static alike,
+// since Workers Assets serves both from this same app. No 'unsafe-inline'
+// script-src anywhere; Leaflet's CSS from unpkg needs style-src to allow
+// that one host. No HSTS: it would force HTTPS on this origin even
+// during local http dev, which Section 14's build order does not assume.
+app.use("*", async (c, next) => {
+  await next();
+  // A Fetcher binding's response (the static asset fallback below) has
+  // read-only headers in the Workers runtime; wrap it in a fresh
+  // Response rather than mutating in place, which works for both that
+  // and this app's own `new Response(...)` results.
+  const response = new Response(c.res.body, c.res);
+  response.headers.set(
+    "content-security-policy",
+    "default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' https://unpkg.com; img-src 'self' data: https://*.tile.openstreetmap.org; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+  );
+  response.headers.set("x-content-type-options", "nosniff");
+  response.headers.set("x-frame-options", "DENY");
+  response.headers.set("referrer-policy", "strict-origin-when-cross-origin");
+  c.res = response;
+});
 
 // Section 6.2's gate_counts table is a running per-gate, per-day tally.
 // Nothing in Section 9.1 says who writes it, so issue and return
@@ -38,7 +62,7 @@ async function bumpGateCount(db: D1Database, gate: string, day: string, field: "
     .run();
 }
 
-function jsonError(error: string, detail: string, status: 401 | 404 | 409 | 413 | 422) {
+function jsonError(error: string, detail: string, status: 401 | 404 | 409 | 413 | 422 | 429) {
   return new Response(JSON.stringify({ error, detail }), {
     status,
     headers: { "content-type": "application/json" },
@@ -58,6 +82,14 @@ async function currentSession(c: { req: { header(name: string): string | undefin
   return verifySession(token, c.env.SESSION_SECRET);
 }
 
+// Section 14 step 11: rate limit uploads per device, beyond feedback's
+// existing limit. A real trip uploads once; this number is generous
+// enough to cover retries after a dropped connection without capping
+// normal use. Picked for the same reason as the other new limits here;
+// see docs/DECISIONS.md.
+const TRIPS_WINDOW_S = 60 * 60;
+const TRIPS_MAX_PER_WINDOW = 20;
+
 app.post("/api/trips", async (c) => {
   const token = extractBearerToken(c.req.header("authorization") ?? null);
   if (!token) {
@@ -67,6 +99,15 @@ app.post("/api/trips", async (c) => {
   const device = await findDeviceByToken(c.env.DB, token);
   if (!device) {
     return jsonError("unauthorized", "unknown or revoked token", 401);
+  }
+
+  const recentUploads = await c.env.DB.prepare(
+    "SELECT COUNT(*) AS n FROM trips WHERE device_id = ? AND uploaded_at >= ?"
+  )
+    .bind(device.id, new Date(Date.now() - TRIPS_WINDOW_S * 1000).toISOString())
+    .first<{ n: number }>();
+  if ((recentUploads?.n ?? 0) >= TRIPS_MAX_PER_WINDOW) {
+    return jsonError("rate_limited", "too many uploads from this device, try again later", 429);
   }
 
   const text = await c.req.text();
@@ -99,20 +140,40 @@ app.post("/api/trips", async (c) => {
   await c.env.BUCKET.put(fileKey, text);
 
   await c.env.DB.prepare(
-    `INSERT INTO trips (device_id, issue_id, file_key, checksum, source, points, started_at, ended_at, processed)
-     VALUES (?, NULL, ?, ?, ?, ?, ?, ?, 0)`
+    `INSERT INTO trips (device_id, issue_id, file_key, checksum, source, points, started_at, ended_at, processed, uploaded_at)
+     VALUES (?, NULL, ?, ?, ?, ?, ?, ?, 0, ?)`
   )
-    .bind(device.id, fileKey, checksum, device.kind, result.rowCount, startedAt, endedAt)
+    .bind(device.id, fileKey, checksum, device.kind, result.rowCount, startedAt, endedAt, new Date().toISOString())
     .run();
 
   return jsonOk({ checksum });
 });
+
+// Section 14 step 11: rate limit login beyond feedback's existing limit,
+// to blunt password brute forcing. Counts every attempt for an email
+// (not just failures), since the goal is to slow guessing regardless of
+// whether a guess happens to land. Numbers picked the same way as
+// feedback's, since Section 12 gives no number either; see docs/DECISIONS.md.
+const LOGIN_WINDOW_S = 15 * 60;
+const LOGIN_MAX_ATTEMPTS = 10;
 
 app.post("/api/auth/login", async (c) => {
   const body = await c.req.json<{ email?: string; password?: string }>();
   if (!body.email || !body.password) {
     return jsonError("bad_request", "email and password are required", 422);
   }
+
+  const recentAttempts = await c.env.DB.prepare(
+    "SELECT COUNT(*) AS n FROM login_attempts WHERE email = ? AND attempted_at >= ?"
+  )
+    .bind(body.email, new Date(Date.now() - LOGIN_WINDOW_S * 1000).toISOString())
+    .first<{ n: number }>();
+  if ((recentAttempts?.n ?? 0) >= LOGIN_MAX_ATTEMPTS) {
+    return jsonError("rate_limited", "too many login attempts for this account, try again later", 429);
+  }
+  await c.env.DB.prepare("INSERT INTO login_attempts (email, attempted_at) VALUES (?, ?)")
+    .bind(body.email, new Date().toISOString())
+    .run();
 
   const user = await c.env.DB.prepare("SELECT id, pw_hash, role, gate FROM users WHERE email = ?")
     .bind(body.email)
@@ -445,6 +506,10 @@ interface PinBody {
 }
 
 const PIN_MAX_DISTANCE_M = 100;
+// Section 14 step 11: rate limit pins beyond feedback's existing limit,
+// a lifetime cap per trip token for the same reason feedback has one:
+// an operator will drop a handful of pins per trip, not hundreds.
+const PINS_LIFETIME_MAX = 50;
 
 app.post("/api/pins", async (c) => {
   const body = await c.req.json<PinBody>();
@@ -455,6 +520,13 @@ app.post("/api/pins", async (c) => {
   const issue = await findIssueByTripToken(c.env.DB, body.trip_token);
   if (!issue) {
     return jsonError("not_found", "unknown trip token", 404);
+  }
+
+  const lifetimeCount = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM pins WHERE issue_id = ?")
+    .bind(issue.id)
+    .first<{ n: number }>();
+  if ((lifetimeCount?.n ?? 0) >= PINS_LIFETIME_MAX) {
+    return jsonError("rate_limited", "too many pins on this trip", 429);
   }
 
   const fixes = await loadTripFixes(c.env, issue.id);
@@ -583,5 +655,11 @@ app.post("/api/feedback/moderate", async (c) => {
 
   return jsonOk({ id: body.id, status });
 });
+
+// With wrangler.toml's [assets] run_worker_first on, every request (API
+// and static web app alike) reaches this Worker, so the security header
+// middleware above actually covers every response (Section 12). Anything
+// not matching an /api/ route above falls through to the static files.
+app.get("*", (c) => c.env.ASSETS.fetch(c.req.raw));
 
 export default app;

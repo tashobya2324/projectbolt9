@@ -7,9 +7,22 @@ vertical slice (docs/SRS.md Section 0, rule 2). Most recent slice first.
 
 ### Works
 
-Steps 1 through 8 of the build order (Section 14) are all in place, plus
-step 2b (the phone stand in, backfilled now since it was skipped
-earlier) and most of step 9 (the firmware logic library):
+Steps 1 through 9 and 11 of the build order (Section 14) are all in
+place, plus step 2b (the phone stand in, backfilled now since it was
+skipped earlier):
+
+* Rate limits now also cover login (10 attempts per email per 15
+  minutes), trip uploads (20 per device per hour) and pins (50 per trip
+  lifetime), beyond feedback's existing one.
+* `scripts/purge.py` deletes or de-identifies trips older than a given
+  number of days, per Section 12; verified by hand against the local
+  D1/R2 in both modes (delete and deidentify).
+* Every response, static page and API alike, now carries a CSP and other
+  security headers (server/src/index.ts, server/wrangler.toml's
+  `run_worker_first`).
+* An accessibility pass added `aria-live` to the status and error
+  elements across all five web apps, so screen readers announce updates
+  without a full page reload.
 
 * `sim/vectors/logging_rule.json`, `geofence.json` and
   `state_machine.json` are the language-neutral vectors required by
@@ -68,7 +81,11 @@ earlier) and most of step 9 (the firmware logic library):
   and open questions 1 to 2.
 * The phone app has no automated tests of its own beyond the shared
   `tripLogic.test.mjs` vectors; its IndexedDB/UI flow has only been
-  syntax checked (`node --check`), not run in a browser yet.
+  syntax checked (`node --check`), not run in a browser yet. The user
+  reported it was not straightforward to connect to and simulate with a
+  real phone; still being diagnosed (the likely cause is that
+  geolocation needs a secure context, and the dev server over plain
+  `http://<lan-ip>:port` is not one on a device that is not the host).
 * The server has no real Cloudflare resources yet; wrangler.toml has a
   placeholder D1 database id, and SESSION_SECRET is only set for local
   dev (server/.dev.vars, git ignored). See server/README.md.
@@ -94,7 +111,7 @@ blocked.
 
 ## Next slice
 
-Try the phone app in a real browser (it has only been syntax checked so
-far). Step 11's hardening work (rate limits beyond feedback's, the purge
-script, security headers, an accessibility pass) is unblocked and ready
-to start next, since it needs no hardware either.
+Diagnose the phone app's real-device connection trouble the user
+reported, then step 12 (pilot support: evaluation export, documentation,
+handover) is the only build order step left that does not need
+hardware.

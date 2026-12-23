@@ -25,12 +25,12 @@
           <input id="open-token" required placeholder="paste the link or token the gate gave you" />
           <button type="submit">Open</button>
         </form>
-        <p id="open-error" class="error hidden"></p>
+        <p id="open-error" class="error hidden" aria-live="polite"></p>
       </section>
 
       <section>
         <h2>My trips</h2>
-        <p id="no-trips-message" class="hint hidden">No trips opened yet on this device.</p>
+        <p id="no-trips-message" class="hint hidden" aria-live="polite">No trips opened yet on this device.</p>
         <ul id="my-trips-list"></ul>
       </section>
     </div>
@@ -47,7 +47,7 @@
             <tr><th>Longest stop</th><td id="summary-longest-stop">-</td></tr>
           </tbody>
         </table>
-        <p id="trip-message" class="hidden"></p>
+        <p id="trip-message" class="hidden" aria-live="polite"></p>
       </section>
 
       <section>

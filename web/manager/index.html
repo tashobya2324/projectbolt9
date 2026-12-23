@@ -27,7 +27,7 @@
           <input id="login-password" type="password" required autocomplete="current-password" />
           <button type="submit">Log in</button>
         </form>
-        <p id="login-error" class="error hidden"></p>
+        <p id="login-error" class="error hidden" aria-live="polite"></p>
       </section>
     </div>
 
@@ -47,7 +47,7 @@
         <input id="date-to" type="date" />
         <button id="refresh-map-button" class="secondary">Refresh map</button>
         <div id="map"></div>
-        <p id="map-message" class="hidden"></p>
+        <p id="map-message" class="hidden" aria-live="polite"></p>
       </section>
 
       <section>
@@ -67,7 +67,7 @@
         <h2>Feedback moderation</h2>
         <button id="refresh-feedback-button" class="secondary">Refresh</button>
         <ul id="feedback-list"></ul>
-        <p id="feedback-message" class="hidden"></p>
+        <p id="feedback-message" class="hidden" aria-live="polite"></p>
       </section>
     </div>
   </main>
